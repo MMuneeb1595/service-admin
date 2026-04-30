@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Services Admin Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Your CSS file -->
+  <link rel="stylesheet" href="styles.css" />
+
+</head>
+<body>
+
+<!-- ───────── Sidebar ───────── -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">
+      <div class="logo-icon">⚙</div>
+      <div>
+        <div class="logo-text">Services Admin</div>
+        <div class="logo-sub">Dashboard</div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-label">Menu</div>
+    <div class="nav-item active">📊 Dashboard</div>
+    <div class="nav-item">➕ Add Service</div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="status-dot"><span class="dot"></span> Online</div>
+  </div>
+</aside>
+
+<!-- ───────── Main ───────── -->
+<main class="main">
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1>Services Management</h1>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-primary" onclick="openModal()">+ Add Service</button>
+    </div>
+  </header>
+
+  <!-- Content -->
+  <section class="content">
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Search services..." onkeyup="fetchServices()" />
+      </div>
+
+      <select class="filter-select" id="categoryFilter" onchange="fetchServices()">
+        <option value="">All Categories</option>
+        <option>Web Development</option>
+        <option>Mobile Development</option>
+        <option>UI/UX Design</option>
+        <option>Digital Marketing</option>
+        <option>Cloud Services</option>
+        <option>Consulting</option>
+      </select>
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrapper">
+
+      <div class="table-header">
+        <div class="table-title">All Services</div>
+        <div class="table-count" id="count">0 items</div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Service</th>
+            <th>Category</th>
+            <th>Status</th>
+            <th>Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+
+    </div>
+  </section>
+</main>
+
+<!-- ───────── Modal ───────── -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Add Service</div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+
+    <div class="modal-body">
+
+      <input type="hidden" id="serviceId" />
+
+      <div class="form-group">
+        <label class="form-label">Title</label>
+        <input class="form-control" id="title" placeholder="Enter service title" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-control" id="description"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-control" id="category">
+          <option>Web Development</option>
+          <option>Mobile Development</option>
+          <option>UI/UX Design</option>
+          <option>Digital Marketing</option>
+          <option>Cloud Services</option>
+          <option>Consulting</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Image URL</label>
+        <input class="form-control" id="image_url" placeholder="https://..." />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select class="form-control" id="status">
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveService()">Save</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ───────── Toast ───────── -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ───────── JS ───────── -->
+<script>
+const API = "http://localhost:5000/services";
+let editMode = false;
+
+// Fetch services
+async function fetchServices() {
+  const search = document.getElementById("searchInput").value;
+  const category = document.getElementById("categoryFilter").value;
+
+  const res = await fetch(`${API}?search=${search}&category=${category}`);
+  const data = await res.json();
+
+  const table = document.getElementById("tableBody");
+  table.innerHTML = "";
+
+  document.getElementById("count").innerText = data.data.length + " items";
+
+  data.data.forEach(s => {
+    table.innerHTML += `
+      <tr>
+        <td>
+          <div class="service-cell">
+            <div class="service-thumb">🛠</div>
+            <div>
+              <div class="service-name">${s.title}</div>
+            </div>
+          </div>
+        </td>
+        <td><span class="badge badge-category">${s.category}</span></td>
+        <td><span class="badge ${s.status === 'active' ? 'badge-active' : 'badge-inactive'}">${s.status}</span></td>
+        <td class="date-cell">${new Date(s.createdAt).toDateString()}</td>
+        <td>
+          <div class="action-btns">
+            <button class="btn btn-sm btn-secondary" onclick='editService(${JSON.stringify(s)})'>Edit</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteService('${s._id}')">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+// Modal
+function openModal() {
+  document.getElementById("modal").classList.add("show");
+}
+function closeModal() {
+  document.getElementById("modal").classList.remove("show");
+  clearForm();
+}
+
+// Save
+async function saveService() {
+  const id = document.getElementById("serviceId").value;
+
+  const payload = {
+    title: title.value,
+    description: description.value,
+    category: category.value,
+    image_url: image_url.value,
+    status: status.value
+  };
+
+  const url = editMode ? `${API}/${id}` : API;
+  const method = editMode ? "PUT" : "POST";
+
+  await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+
+  closeModal();
+  fetchServices();
+  toast("Success", "Service saved successfully");
+}
+
+// Edit
+function editService(s) {
+  editMode = true;
+
+  document.getElementById("serviceId").value = s._id;
+  title.value = s.title;
+  description.value = s.description;
+  category.value = s.category;
+  image_url.value = s.image_url;
+  status.value = s.status;
+
+  document.getElementById("modalTitle").innerText = "Edit Service";
+  openModal();
+}
+
+// Delete
+async function deleteService(id) {
+  if (!confirm("Delete this service?")) return;
+
+  await fetch(`${API}/${id}`, { method: "DELETE" });
+  fetchServices();
+  toast("Deleted", "Service removed");
+}
+
+// Clear
+function clearForm() {
+  editMode = false;
+  document.getElementById("modalTitle").innerText = "Add Service";
+  document.getElementById("serviceId").value = "";
+  title.value = "";
+  description.value = "";
+  category.value = "Web Development";
+  image_url.value = "";
+  status.value = "active";
+}
+
+// Toast
+function toast(title, msg) {
+  const div = document.createElement("div");
+  div.className = "toast toast-success";
+  div.innerHTML = `<div class='toast-msg'><b>${title}</b><br>${msg}</div>`;
+
+  document.getElementById("toastContainer").appendChild(div);
+
+  setTimeout(() => {
+    div.remove();
+  }, 3000);
+}
+
+fetchServices();
+</script>
+
+</body>
+</html>
